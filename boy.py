@@ -138,6 +138,9 @@ class Boy:
     def get_bb(self):
         return self.x - 20, self.y - 50, self.x + 20, self.y + 50
 
+    def get_ball_count(self):
+        return self.ball_count
+
     # fill here
     def handle_collision(self, group, other):
         if group == 'boy:ball':
