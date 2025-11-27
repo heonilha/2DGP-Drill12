@@ -139,6 +139,12 @@ class Zombie:
             return BehaviorTree.FAIL
         pass
 
+    def if_less_than_ball(self, count):
+        if self.ball_count < count:
+            return BehaviorTree.SUCCESS
+        else:
+            return BehaviorTree.FAIL
+
 
     def move_to_boy(self, r=0.5):
         # 여기를 채우시오.
@@ -160,13 +166,14 @@ class Zombie:
 
     def build_behavior_tree(self):
         c1 = Condition('If boy nearby', self.if_boy_nearby, 7)
-        a3 = Action('Move to target', self.move_to)
         a1 = Action('Move to boy', self.move_to_boy)
         root = chase_boy = Sequence('Chase', c1, a1)
-        a2 = Action('순찰 위치 가져오기', self.get_patrol_location)
-        root = patrol = Sequence('순찰', a2, a3)
-        root = chase_or_flee = Selector('Chase or Wander', chase_boy, patrol)
 
+        a2 = Action('순찰 위치 가져오기', self.get_patrol_location)
+        a3 = Action('Move to target', self.move_to)
+        root = patrol = Sequence('순찰', a2, a3)
+
+        root = chase_or_flee = Selector('Chase or Wander', chase_boy, patrol)
 
         self.bt = BehaviorTree(root)
         pass
