@@ -44,7 +44,7 @@ class Zombie:
         self.speed = 0.0
         self.frame = random.randint(0, 9)
         self.state = 'Idle'
-        self.ball_count = 0
+        self.ball_count = 2
         self.patrol_locations = [(43, 274), (1118, 274), (1050, 494), (575, 804), (235, 991), (575, 804), (1050, 494),
                                  (1118, 274)]
         self.loc_no = 0
@@ -139,8 +139,8 @@ class Zombie:
             return BehaviorTree.FAIL
         pass
 
-    def if_less_than_ball(self, count):
-        if self.ball_count < count:
+    def if_more_than_ball(self):
+        if self.ball_count >= common.boy.get_ball_count():
             return BehaviorTree.SUCCESS
         else:
             return BehaviorTree.FAIL
@@ -159,6 +159,8 @@ class Zombie:
         self.state = 'Walk'
         dir_to_boy = math.atan2(common.boy.y - self.y, common.boy.x - self.x)
         dir_away = dir_to_boy + math.pi
+        self.dir = dir_away
+
         distance = RUN_SPEED_PPS * game_framework.frame_time
         self.x += distance * math.cos(dir_away)
         self.y += distance * math.sin(dir_away)
@@ -176,15 +178,26 @@ class Zombie:
         pass
 
     def build_behavior_tree(self):
-        c1 = Condition('If boy nearby', self.if_boy_nearby, 7)
-        a1 = Action('Move to boy', self.move_to_boy)
-        root = chase_boy = Sequence('Chase', c1, a1)
+        # Condition
+        c_near = Condition('소년이 근처인가?', self.if_boy_nearby, 7)
+        c_more = Condition('좀비 공 수 > 소년 공 수?', self.if_more_than_ball)
 
-        a2 = Action('순찰 위치 가져오기', self.get_patrol_location)
-        a3 = Action('Move to target', self.move_to)
-        root = patrol = Sequence('순찰', a2, a3)
+        # Action
+        a_chase = Action('소년에게 가기', self.move_to_boy)  # 추적
+        a_flee = Action('소년에게서 도망가기', self.run_from_boy)  # 도망
+        a_p1 = Action('순찰 위치 지정', self.get_patrol_location)
+        a_p2 = Action('순찰 위치로 이동', self.move_to)
 
-        root = chase_or_flee = Selector('Chase or Wander', chase_boy, patrol)
+        chase_seq = Sequence('추적', c_more, a_chase)
+
+        chase_or_flee = Selector('추적 혹은 도망', chase_seq, a_flee)
+
+        close_seq = Sequence('소년 근처면 행동', c_near, chase_or_flee)
+
+        patrol_seq = Sequence('배회', a_p1, a_p2)
+
+        root = Selector('추적 또는 배회', close_seq, patrol_seq)
 
         self.bt = BehaviorTree(root)
+
 
