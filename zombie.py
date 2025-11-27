@@ -155,6 +155,18 @@ class Zombie:
         else:
             return BehaviorTree.RUNNING
 
+    def run_from_boy(self, r=10):
+        self.state = 'Walk'
+        dir_to_boy = math.atan2(common.boy.y - self.y, common.boy.x - self.x)
+        dir_away = dir_to_boy + math.pi
+        distance = RUN_SPEED_PPS * game_framework.frame_time
+        self.x += distance * math.cos(dir_away)
+        self.y += distance * math.sin(dir_away)
+        if self.distance_less_than(common.boy.x, common.boy.y, self.x, self.y, r):
+            return BehaviorTree.RUNNING
+        else:
+            return BehaviorTree.SUCCESS
+
 
     def get_patrol_location(self):
         # 여기를 채우시오.
@@ -162,7 +174,6 @@ class Zombie:
         self.loc_no = (self.loc_no + 1) % len(self.patrol_locations)
         return BehaviorTree.SUCCESS
         pass
-
 
     def build_behavior_tree(self):
         c1 = Condition('If boy nearby', self.if_boy_nearby, 7)
@@ -176,6 +187,4 @@ class Zombie:
         root = chase_or_flee = Selector('Chase or Wander', chase_boy, patrol)
 
         self.bt = BehaviorTree(root)
-        pass
-
 
